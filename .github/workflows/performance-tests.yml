@@ -1,0 +1,53 @@
+name: Performance Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  threshold-tests:
+    name: Response Time Threshold Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run threshold tests
+        run: pytest tests/ -v
+
+  load-test:
+    name: Locust Load Test (headless)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run Locust headless
+        run: |
+          locust -f locustfile.py --headless \
+            --users 10 --spawn-rate 2 --run-time 30s \
+            --host https://jsonplaceholder.typicode.com \
+            --only-summary
+
+      - name: Upload Locust report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: locust-report
+          path: locust_report.html
